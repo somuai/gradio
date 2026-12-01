@@ -196,6 +196,27 @@ def test_strip_invalid_filename_characters_limits_long_extensions():
     assert len(filename.encode()) == 200
 
 
+@pytest.mark.parametrize(
+    ("orig_filename", "max_bytes", "expected"),
+    [
+        ("CONxxxx.txt", 7, "_CO.txt"),
+        ("conxxxxx", 3, "_co"),
+        ("NUL.tarxxxx.gz", 10, "_NUL.ta.gz"),
+        ("CON.txt", 7, "_CO.txt"),
+    ],
+)
+def test_strip_invalid_filename_characters_avoids_reserved_names_after_truncation(
+    orig_filename, max_bytes, expected
+):
+    result = utils.strip_invalid_filename_characters(orig_filename, max_bytes=max_bytes)
+    assert result == expected
+    assert len(result.encode()) <= max_bytes
+    assert (
+        result.partition(".")[0].rstrip(" ").upper()
+        not in utils._WINDOWS_RESERVED_NAMES
+    )
+
+
 class AsyncMock(MagicMock):
     async def __call__(self, *args, **kwargs):
         return super().__call__(*args, **kwargs)
